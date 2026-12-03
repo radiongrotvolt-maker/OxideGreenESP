@@ -1,3 +1,5 @@
+YAML
+
 name: Build OXIDE GREEN ESP
 
 on:
@@ -28,12 +30,20 @@ jobs:
       - name: Extract project
         run: unzip -q OxideGreenESP_source.zip -d extracted
 
-      - name: Build APK
-        run: gradle assembleDebug
-        working-directory: extracted/OxideGreenESP
+      - name: Find project and build APK
+        run: |
+          PROJECT_DIR=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Gradle project not found"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+          echo "Building in $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: OXIDE-GREEN-ESP-APK
-          path: extracted/OxideGreenESP/app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
